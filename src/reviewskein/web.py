@@ -21,12 +21,16 @@ def create_app(ledger, key):
 
     @app.before_request
     def prepare():
+        if request.routing_exception:
+            raise request.routing_exception
         name = session.get("actor")
         g.actor = ledger.identity(name) if name else None
-        if request.method == "POST" and not hmac.compare_digest(
-            request.form.get("csrf", "").encode(), session.get("csrf", "-").encode()
-        ):
-            abort(403)
+        if request.method == "POST":
+            expected = session.get("csrf")
+            if not expected or not hmac.compare_digest(
+                request.form.get("csrf", "").encode(), expected.encode()
+            ):
+                abort(403)
         if not g.actor and request.endpoint not in ("login", "static"):
             return redirect(url_for("login"))
         return None
