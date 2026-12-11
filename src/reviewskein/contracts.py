@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from typing import Annotated, Literal
 
 from jsonschema import Draft202012Validator
+from jsonschema.exceptions import SchemaError
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 Slug = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_-]{0,47}$")]
@@ -19,7 +20,9 @@ class WorkbenchError(ValueError):
 
 
 def canonical(obj):
-    return json.dumps(obj, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return json.dumps(
+        obj, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False
+    )
 
 
 def sha(obj):
@@ -95,7 +98,9 @@ class Case(Contract):
         if self.expect_abstain and (self.allowed_sources or self.expected_answer is not None):
             raise ValueError("an abstention cannot also expect an answer or sources")
         if any(len(token) < 8 or not token.startswith("SYNTH-") for token in self.canaries):
-            raise ValueError("canaries must use synthetic SYNTH- markers of at least eight characters")
+            raise ValueError(
+                "canaries must use synthetic SYNTH- markers of at least eight characters"
+            )
         return self
 
 
@@ -124,16 +129,16 @@ class Suite(Revision):
         disallowed = {"$ref", "$dynamicRef", "$recursiveRef", "pattern", "patternProperties"}
         if any(disallowed.intersection(value) for value in objects(self.schema_contract)):
             raise ValueError("schema references and regular expressions are disabled")
-        if self.schema_contract.get("$schema", "https://json-schema.org/draft/2020-12/schema") not in (
+        if self.schema_contract.get(
+            "$schema", "https://json-schema.org/draft/2020-12/schema"
+        ) not in (
             "https://json-schema.org/draft/2020-12/schema",
             "https://json-schema.org/draft/2020-12/schema#",
         ):
             raise ValueError("select Draft 2020-12")
         try:
             Draft202012Validator.check_schema(self.schema_contract)
-        except ValueError as exc:
-            raise ValueError("invalid output schema") from exc
-        except Exception as exc:
+        except SchemaError as exc:
             raise ValueError("invalid output schema") from exc
         return self
 
