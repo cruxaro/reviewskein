@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Inventory{% endblock %}
+{% block content %}
+<div class="heading"><h1>Inventory</h1>{% if g.actor[1] == "operator" %}<a href="/inventory/register" class="button">Register revision</a>{% endif %}</div>
+<div class="inventory">
+{% for kind, items in groups.items() %}
+<section>
+<h2>{{ kind|capitalize }} revisions</h2>
+{% if items %}<ul class="revision">{% for item in items %}
+<li><a href="/inventory/{{ kind }}/{{ item.ref }}">{{ item.data.title }}</a><small class="mono">{{ item.data.version }} · {{ item.ref[:12] }}</small></li>
+{% endfor %}</ul>{% else %}<p class="muted">No revisions registered.</p>{% endif %}
+</section>
+{% endfor %}
+</div>
+{% endblock %}

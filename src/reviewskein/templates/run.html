@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Evaluation {{ run.ref[:12] }}{% endblock %}
+{% block content %}
+{% set data = run.data %}
+<a href="/" class="back">← Evaluations</a>
+<div class="heading">
+<div><p class="eyebrow">Run <span class="mono">{{ run.ref[:12] }}</span></p><h1>{{ data.application_name }} <span class="version">{{ data.version }}</span></h1></div>
+<div class="actions">
+{% if data.baseline %}<a class="button secondary" href="/compare?before={{ data.baseline }}&amp;after={{ run.ref }}">Compare baseline</a>{% endif %}
+{% if g.actor[1] == "operator" and documents.model.data.engine == "handbook" %}
+<form action="/runs/{{ run.ref }}/replay" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="secondary">Replay inputs</button></form>
+{% endif %}
+</div>
+</div>
+<dl class="scoreboard">
+<div><dt>Policy gate</dt><dd class="{{ data.gate.status|lower }}">{{ data.gate.status }}</dd></div>
+<div><dt>Release review</dt><dd>{{ state }}</dd></div>
+<div><dt>P95 latency</dt><dd>{{ data.gate.p95_ms }} <small>ms</small></dd></div>
+</dl>
+{% if data.replay_of %}
+<p class="notice">Replay of <a href="/runs/{{ data.replay_of }}">{{ data.replay_of[:12] }}</a> · {% if data.replay_matches %}Behavioral evidence matched{% else %}Behavioral evidence changed{% endif %}</p>
+{% endif %}
+<div class="columns">
+<section>
+<h2>Case evidence</h2>
+{% for failure in data.gate.failures %}{% if loop.first %}<ul class="exceptions fail">{% endif %}<li>{{ failure }}</li>{% if loop.last %}</ul>{% endif %}{% endfor %}
+{% for unknown in data.gate.unknowns %}{% if loop.first %}<ul class="exceptions unknown">{% endif %}<li>{{ unknown }}</li>{% if loop.last %}</ul>{% endif %}{% endfor %}
+{% for row in data.results %}
+<details>
+<summary><span>{{ row.case }}</span><small>{% if row.bytes is not none %}{{ row.bytes }} bytes · {% endif %}{{ "%.3f"|format(row.ns / 1000000) }} ms</small></summary>
+<div class="case">
+<p><strong>Input</strong> {{ cases[row.case].input }}</p>
+<div class="scroll"><table><thead><tr><th scope="col">Check</th><th scope="col">Result</th><th scope="col">Evidence</th></tr></thead><tbody>
+{% for name, value in row.checks.items() %}
+<tr><th scope="row">{{ name|capitalize }}</th><td class="{{ value.status|lower }}">{{ value.status|replace("_", " ") }}</td><td>{{ value.detail }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% if row.output is not none %}<h3>Observed response</h3><pre>{{ row.output }}</pre>{% endif %}
+{% if row.usage %}<p class="muted mono">{% for key, value in row.usage.items() %}{{ key }} {{ value }} {% endfor %}</p>{% endif %}
+</div>
+</details>
+{% endfor %}
+</section>
+<aside aria-labelledby="pinned">
+<h2 id="pinned">Pinned inputs</h2>
+<dl class="facts">
+{% for kind, item in documents.items() %}
+<div><dt>{{ kind|capitalize }}</dt><dd><a href="/inventory/{{ kind }}/{{ item.ref }}">{{ item.data.title }}</a><br><small class="mono">{{ item.data.version }} · {{ item.ref[:12] }}</small></dd></div>
+{% endfor %}
+<div><dt>Evidence hash</dt><dd class="mono break">{{ data.fingerprint }}</dd></div>
+</dl>
+<h2>Review history</h2>
+{% if decisions %}
+{% for review in decisions %}<article class="decision"><strong>{{ review.data.decision|capitalize }} · {{ review.actor }}</strong><small class="sub">{{ review.utc[:16]|replace("T", " ") }} UTC</small><p>{{ review.data.rationale }}</p></article>{% endfor %}
+{% else %}<p class="muted">No decisions recorded.</p>{% endif %}
+{% if g.actor[1] == "reviewer" and state in ("AWAITING REVIEW", "BLOCKED") %}
+<form method="post" action="/runs/{{ run.ref }}/review" class="stack">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Decision<select name="decision">{% if state == "AWAITING REVIEW" %}<option value="approve">Approve</option>{% endif %}<option value="reject">Reject</option></select></label>
+<label>Rationale<textarea name="rationale" rows="3" required minlength="4" maxlength="1000"></textarea></label>
+<button type="submit">Record decision</button>
+</form>
+{% endif %}
+</aside>
+</div>
+{% endblock %}

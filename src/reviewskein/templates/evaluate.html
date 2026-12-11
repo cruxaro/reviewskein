@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}New evaluation{% endblock %}
+{% block content %}
+<a class="back" href="/">← Evaluations</a>
+<h1>New evaluation</h1>
+{% if choices.values()|select|list|length == choices|length %}
+<form class="stack narrow" method="post">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+{% for kind, items in choices.items() %}
+<label>{{ kind|capitalize }} revision<select name="{{ kind }}" required>
+{% for item in items %}<option value="{{ item.ref }}">{{ item.data.title }} · {{ item.data.version }}</option>{% endfor %}
+</select></label>
+{% endfor %}
+<label>Passing baseline<select name="baseline"><option value="">None selected</option>
+{% for run in runs if run.data.gate.status == "PASS" %}<option value="{{ run.ref }}">{{ run.data.application_name }} {{ run.data.version }} · {{ run.ref[:12] }}</option>{% endfor %}
+</select></label>
+<button type="submit">Run evaluation</button>
+</form>
+{% else %}<p class="empty">Register an application, suite and policy to run an evaluation.</p><a href="/inventory">Open inventory</a>{% endif %}
+{% endblock %}

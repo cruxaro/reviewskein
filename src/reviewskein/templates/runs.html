@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading">
+<div><p class="eyebrow">Release review</p><h1>Evaluations</h1></div>
+{% if g.actor[1] == "operator" %}<a href="/evaluate" class="button">New evaluation</a>{% endif %}
+</div>
+{% if runs %}
+<dl class="scoreboard" aria-label="Recent gate outcomes">
+<div><dt>Passed gate</dt><dd class="pass">{{ totals.PASS }}</dd></div>
+<div><dt>Failed gate</dt><dd class="fail">{{ totals.FAIL }}</dd></div>
+<div><dt>Inconclusive</dt><dd class="unknown">{{ totals.UNKNOWN }}</dd></div>
+</dl>
+<section>
+<h2>Run history</h2>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Application revision</th><th scope="col">Gate</th><th scope="col">Risk</th><th scope="col">Cases</th><th scope="col">P95 latency</th><th scope="col">Recorded UTC</th></tr></thead>
+<tbody>
+{% for run in runs %}
+{% set data = run.data %}
+<tr><th scope="row"><a href="/runs/{{ run.ref }}">{{ data.application_name }} <span>{{ data.version }}</span></a><small class="mono sub">{{ run.ref[:12] }}</small></th>
+<td class="{{ data.gate.status|lower }}">{{ data.gate.status }}</td><td>{{ data.risk|capitalize }}</td>
+<td>{{ data.results|length }}</td><td>{{ data.gate.p95_ms }} ms</td><td class="mono">{{ run.utc[:16]|replace("T", " ") }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+</section>
+{% else %}
+<p class="empty">No evaluation runs yet. Register a model, application, suite and policy in Inventory to start a run.</p>
+{% endif %}
+{% endblock %}

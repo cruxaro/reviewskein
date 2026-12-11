@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ item.data.title }}{% endblock %}
+{% block content %}
+<a href="/inventory" class="back">← Inventory</a>
+<p class="eyebrow">{{ kind|capitalize }} revision · {{ item.data.version }}</p>
+<h1>{{ item.data.title }}</h1>
+<p class="mono break">{{ item.ref }}</p>
+<pre>{{ body }}</pre>
+{% endblock %}

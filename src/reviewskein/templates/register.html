@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Register revision{% endblock %}
+{% block content %}
+<a href="/inventory" class="back">← Inventory</a>
+<h1>Register revision</h1>
+<form class="stack narrow" method="post">
+<input name="csrf" type="hidden" value="{{ csrf }}">
+<label>Kind<select name="kind">{% for kind in kinds %}<option>{{ kind }}</option>{% endfor %}</select></label>
+<label>Revision JSON<textarea name="body" rows="15" required maxlength="370000" spellcheck="false"></textarea></label>
+<button type="submit">Register revision</button>
+</form>
+{% endblock %}

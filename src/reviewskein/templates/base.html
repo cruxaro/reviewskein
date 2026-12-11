@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Release evaluations{% endblock %} · ReviewSkein</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site"><div class="mast">
+<a class="brand" href="/">ReviewSkein</a>
+{% if g.actor %}
+<nav aria-label="Workspace">
+<a href="/" {% if request.path == "/" or request.path.startswith("/runs") %}aria-current="page"{% endif %}>Evaluations</a>
+<a href="/inventory" {% if request.path.startswith("/inventory") %}aria-current="page"{% endif %}>Inventory</a>
+<a href="/compare" {% if request.path == "/compare" %}aria-current="page"{% endif %}>Compare</a>
+{% if g.actor[1] in ("reviewer", "auditor") %}<a href="/audit">Export audit</a>{% endif %}
+</nav>
+<form class="account" action="/logout" method="post">
+<input type="hidden" name="csrf" value="{{ csrf }}"><span>{{ g.actor[0] }} <small>{{ g.actor[1] }}</small></span>
+<button class="quiet" type="submit">Sign out</button>
+</form>
+{% endif %}
+</div></header>
+<main id="main" tabindex="-1">
+{% for message in get_flashed_messages() %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

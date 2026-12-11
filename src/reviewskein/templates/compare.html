@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Compare evaluations{% endblock %}
+{% block content %}
+<h1>Compare evaluations</h1>
+<form class="selectors" method="get">
+{% for field, current in [("before", before), ("after", after)] %}
+<label>{{ field|capitalize }}<select name="{{ field }}" required><option value="">Select a run</option>
+{% for run in runs %}<option value="{{ run.ref }}" {% if run.ref == current %}selected{% endif %}>{{ run.data.application_name }} {{ run.data.version }} · {{ run.ref[:12] }}</option>{% endfor %}
+</select></label>
+{% endfor %}
+<button type="submit">Compare runs</button>
+</form>
+{% if changes is not none %}
+<h2>Check changes</h2>
+{% if changes %}
+<div class="scroll"><table><thead><tr><th scope="col">Case</th><th scope="col">Check</th><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody>
+{% for row in changes %}<tr><th scope="row">{{ row.case }}</th><td>{{ row.check }}</td><td class="{{ row.before|lower }}">{{ row.before }}</td><td class="{{ row.after|lower }}">{{ row.after }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p class="empty">Check outcomes are identical.</p>{% endif %}
+<p><a href="/runs/{{ before }}">Open before</a> · <a href="/runs/{{ after }}">Open after</a></p>
+{% endif %}
+{% endblock %}
