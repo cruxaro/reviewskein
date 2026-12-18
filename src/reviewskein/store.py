@@ -44,10 +44,25 @@ PRAGMA user_version=1;
 
 def verify_export(bundle, expected=None):
     try:
-        if bundle["version"] != 1:
+        if (
+            not isinstance(bundle, dict)
+            or bundle.keys() != {"version", "head", "events"}
+            or type(bundle["version"]) is not int
+            or bundle["version"] != 1
+            or not isinstance(bundle["events"], list)
+        ):
             return False
         previous = GENESIS
         for number, event in enumerate(bundle["events"], 1):
+            text_fields = ("kind", "ref", "actor", "utc", "previous", "digest")
+            if (
+                not isinstance(event, dict)
+                or event.keys() != {"seq", "data", *text_fields}
+                or type(event["seq"]) is not int
+                or not isinstance(event["data"], dict)
+                or not all(isinstance(event[key], str) and event[key] for key in text_fields)
+            ):
+                return False
             data = {key: value for key, value in event.items() if key != "digest"}
             actual = sha(data)
             if (

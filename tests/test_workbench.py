@@ -242,3 +242,24 @@ def test_json_escapes_and_trailing_punctuation_are_screened():
     assert checks["exposure"]["status"] == "FAIL"
     assert checks["sensitive"]["status"] == "FAIL"
     assert "invalid" not in display
+
+
+def test_verify_audit_requires_unambiguous_version_one_records(tmp_path):
+    from reviewskein.contracts import sha
+
+    ledger = Ledger(tmp_path / "empty.sqlite")
+    ledger.initialize()
+    empty = ledger.export()
+    assert verify_export(empty)
+    for bad in ({"events": {}}, {"events": ""}, {"version": True}, {"extra": 1}):
+        assert not verify_export(empty | bad)
+
+    ledger.actor("tester", "auditor")
+    bundle = ledger.export()
+    assert verify_export(bundle)
+    original = bundle["events"][0]
+    for change in ({"seq": True}, {"seq": 1.0}, {"actor": None}, {"extra": "unexpected"}):
+        event = original | change
+        del event["digest"]
+        head = sha(event)
+        assert not verify_export(bundle | {"head": head, "events": [event | {"digest": head}]})
